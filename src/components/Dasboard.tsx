@@ -29,9 +29,6 @@ function Dashboard({
           <p>Here's an overview of your finances.</p>
         </div>
 
-        <button className="add-transaction-btn">
-          + Add Transaction
-        </button>
       </div>
 
       <SummaryCards

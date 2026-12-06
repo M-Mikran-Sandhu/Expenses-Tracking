@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 
 export type Transaction = {
   id: number;
@@ -197,8 +197,14 @@ function RecentTransactions({
             className="transaction-item"
             key={transaction.id}
           >
-            <div className="transaction-icon">
-              {transaction.type === "income" ? "💰" : "💸"}
+            <div className={`transaction-icon ${
+                transaction.type === "income" ? "income-icon" : "expense-icon"
+            }`}>
+                {transaction.type === "income" ? (
+                    <ArrowDownRight size={22} />
+                ) : (
+                    <ArrowUpRight size={22} />
+                )}
             </div>
 
             <div className="transaction-info">
