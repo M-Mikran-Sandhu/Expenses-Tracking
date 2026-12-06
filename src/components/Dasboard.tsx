@@ -1,14 +1,23 @@
 
 import SummaryCards from "./SummaryCard";
-import RecentTransactions, {
-  type Transaction,
-} from "./RecentTransactions";
+import RecentTransactions from "./RecentTransactions";
+
+import type { Transaction } from "../types";
 
 type DashboardProps = {
   transactions: Transaction[];
-  setTransactions: React.Dispatch<
-    React.SetStateAction<Transaction[]>
-  >;
+  loading: boolean;
+
+  addTransaction: (
+    transaction: Omit<Transaction, "id" | "date">
+  ) => Promise<void>;
+
+  updateTransaction: (
+    transaction: Transaction
+  ) => Promise<void>;
+
+  deleteTransaction: (id: number) => Promise<void>;
+
   totalIncome: number;
   totalExpenses: number;
   totalBalance: number;
@@ -16,19 +25,22 @@ type DashboardProps = {
 
 function Dashboard({
   transactions,
-  setTransactions,
+  loading,
+  addTransaction,
+  updateTransaction,
+  deleteTransaction,
   totalIncome,
   totalExpenses,
   totalBalance,
 }: DashboardProps) {
   return (
     <main className="dashboard">
+
       <div className="dashboard-heading">
         <div>
           <h2>Dashboard</h2>
           <p>Here's an overview of your finances.</p>
         </div>
-
       </div>
 
       <SummaryCards
@@ -39,8 +51,12 @@ function Dashboard({
 
       <RecentTransactions
         transactions={transactions}
-        setTransactions={setTransactions}
+        loading={loading}
+        addTransaction={addTransaction}
+        updateTransaction={updateTransaction}
+        deleteTransaction={deleteTransaction}
       />
+
     </main>
   );
 }

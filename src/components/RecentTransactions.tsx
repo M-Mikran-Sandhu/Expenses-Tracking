@@ -1,34 +1,30 @@
-import { useState } from "react";
-import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 
-export type Transaction = {
-  id: number;
-  title: string;
-  date: string;
-  category: string;
-  amount: number;
-  type: "income" | "expense";
-};
+import { useState } from "react";
+import type { Transaction } from "../types";
 
 type RecentTransactionsProps = {
   transactions: Transaction[];
-  setTransactions: React.Dispatch<
-    React.SetStateAction<Transaction[]>
-  >;
+  loading: boolean;
+  addTransaction: (
+    transaction: Omit<Transaction, "id" | "date">
+  ) => Promise<void>;
+  updateTransaction: (transaction: Transaction) => Promise<void>;
+  deleteTransaction: (id: number) => Promise<void>;
 };
 
 function RecentTransactions({
   transactions,
-  setTransactions,
+  loading,
+  addTransaction,
+  updateTransaction,
+  deleteTransaction,
 }: RecentTransactionsProps) {
   const [editingId, setEditingId] = useState<number | null>(null);
-
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
   const [type, setType] = useState<"income" | "expense">("expense");
 
-  // Reset form
   function resetForm() {
     setEditingId(null);
     setTitle("");
@@ -37,40 +33,40 @@ function RecentTransactions({
     setType("expense");
   }
 
-  // Validate form
-  function isValidForm() {
-    return (
-      title.trim() !== "" &&
-      category.trim() !== "" &&
-      amount.trim() !== "" &&
-      Number.isFinite(Number(amount)) &&
-      Number(amount) > 0
-    );
-  }
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
 
-  // Add transaction
-  function handleAddTransaction() {
-    if (!isValidForm()) return;
+    if (!title.trim() || !amount || Number(amount) <= 0 || !category) {
+      alert("Please enter valid transaction details.");
+      return;
+    }
 
-    const newTransaction: Transaction = {
-      id: Date.now(),
+    const transactionData = {
       title: title.trim(),
-      date: "Today",
-      category: category.trim(),
       amount: Number(amount),
+      category,
       type,
     };
 
-    setTransactions((previousTransactions) => [
-      newTransaction,
-      ...previousTransactions,
-    ]);
+    if (editingId !== null) {
+      const existingTransaction = transactions.find(
+        (transaction) => transaction.id === editingId
+      );
+
+      if (existingTransaction) {
+        await updateTransaction({
+          ...existingTransaction,
+          ...transactionData,
+        });
+      }
+    } else {
+      await addTransaction(transactionData);
+    }
 
     resetForm();
   }
 
-  // Edit transaction
-  function handleEditTransaction(transaction: Transaction) {
+  function handleEdit(transaction: Transaction) {
     setEditingId(transaction.id);
     setTitle(transaction.title);
     setAmount(String(transaction.amount));
@@ -78,34 +74,8 @@ function RecentTransactions({
     setType(transaction.type);
   }
 
-  // Update transaction
-  function handleUpdateTransaction() {
-    if (!isValidForm()) return;
-
-    setTransactions((previousTransactions) =>
-      previousTransactions.map((transaction) =>
-        transaction.id === editingId
-          ? {
-              ...transaction,
-              title: title.trim(),
-              category: category.trim(),
-              amount: Number(amount),
-              type,
-            }
-          : transaction
-      )
-    );
-
-    resetForm();
-  }
-
-  // Delete transaction
-  function handleDeleteTransaction(id: number) {
-    setTransactions((previousTransactions) =>
-      previousTransactions.filter(
-        (transaction) => transaction.id !== id
-      )
-    );
+  async function handleDelete(id: number) {
+    await deleteTransaction(id);
 
     if (editingId === id) {
       resetForm();
@@ -113,57 +83,39 @@ function RecentTransactions({
   }
 
   return (
-    <section className="transactions-card">
-
+    <section className="transactions-section">
       <div className="transactions-header">
-        <div>
-          <h2>Recent Transactions</h2>
-          <p>Your latest financial activities</p>
-        </div>
-
-        <button type="button" className="view-all-btn">
-          View All
-        </button>
+        <h2>Recent Transactions</h2>
       </div>
 
-      {/* Transaction Form */}
-      <form
-        className="transaction-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-
-          if (editingId !== null) {
-            handleUpdateTransaction();
-          } else {
-            handleAddTransaction();
-          }
-        }}
-      >
+      <form onSubmit={handleSubmit} className="transaction-form">
         <input
           type="text"
           placeholder="Transaction title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          required
         />
 
         <input
           type="number"
           placeholder="Amount"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
           min="0.01"
           step="0.01"
-          required
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
         />
 
-        <input
-          type="text"
-          placeholder="Category"
+        <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          required
-        />
+        >
+          <option value="">Select Category</option>
+          <option value="Food">Food</option>
+          <option value="Transport">Transport</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Salary">Salary</option>
+          <option value="Other">Other</option>
+        </select>
 
         <select
           value={type}
@@ -176,9 +128,7 @@ function RecentTransactions({
         </select>
 
         <button type="submit">
-          {editingId !== null
-            ? "Save Changes"
-            : "Add Transaction"}
+          {editingId !== null ? "Update Transaction" : "Add Transaction"}
         </button>
 
         {editingId !== null && (
@@ -188,67 +138,53 @@ function RecentTransactions({
         )}
       </form>
 
-      {/* Transaction List */}
-      {transactions.length === 0 ? (
-        <p>No transactions available. Add your first transaction!</p>
+      {loading ? (
+        <p>Loading transactions...</p>
+      ) : transactions.length === 0 ? (
+        <p>No transactions found. Add your first transaction!</p>
       ) : (
-        transactions.map((transaction) => (
-          <div
-            className="transaction-item"
-            key={transaction.id}
-          >
-            <div className={`transaction-icon ${
-                transaction.type === "income" ? "income-icon" : "expense-icon"
-            }`}>
-                {transaction.type === "income" ? (
-                    <ArrowDownRight size={22} />
-                ) : (
-                    <ArrowUpRight size={22} />
-                )}
+        <div className="transactions-list">
+          {transactions.map((transaction) => (
+            <div className="transaction-item" key={transaction.id}>
+              <div className="transaction-info">
+                <span
+                  className={`transaction-icon ${transaction.type}`}
+                >
+                  {transaction.type === "income" ? "↙" : "↗"}
+                </span>
+
+                <div>
+                  <h3>{transaction.title}</h3>
+                  <p>
+                    {transaction.category} · {transaction.date}
+                  </p>
+                </div>
+              </div>
+
+              <div className="transaction-actions">
+                <strong className={transaction.type}>
+                  {transaction.type === "income" ? "+" : "-"}
+                  {transaction.amount}
+                </strong>
+
+                <button
+                  type="button"
+                  onClick={() => handleEdit(transaction)}
+                >
+                  Edit
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDelete(transaction.id)}
+                >
+                  Delete
+                </button>
+              </div>
             </div>
-
-            <div className="transaction-info">
-              <h3>{transaction.title}</h3>
-
-              <p>
-                {transaction.date} · {transaction.category}
-              </p>
-            </div>
-
-            <strong
-              className={
-                transaction.type === "income"
-                  ? "income-amount"
-                  : "expense-amount"
-              }
-            >
-              {transaction.type === "income" ? "+" : "-"} Rs.{" "}
-              {transaction.amount.toLocaleString("en-PK")}
-            </strong>
-
-            <button
-              type="button"
-              className="delete-btn"
-              onClick={() =>
-                handleDeleteTransaction(transaction.id)
-              }
-            >
-              Delete
-            </button>
-
-            <button
-              type="button"
-              className="edit-btn"
-              onClick={() =>
-                handleEditTransaction(transaction)
-              }
-            >
-              Edit
-            </button>
-          </div>
-        ))
+          ))}
+        </div>
       )}
-
     </section>
   );
 }
