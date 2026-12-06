@@ -1,7 +1,26 @@
-import SummaryCards from "./SummaryCard.tsx";
-import RecentTransactions from "./RecentTransactions.tsx";
 
-function Dashboard() {
+import SummaryCards from "./SummaryCard";
+import RecentTransactions, {
+  type Transaction,
+} from "./RecentTransactions";
+
+type DashboardProps = {
+  transactions: Transaction[];
+  setTransactions: React.Dispatch<
+    React.SetStateAction<Transaction[]>
+  >;
+  totalIncome: number;
+  totalExpenses: number;
+  totalBalance: number;
+};
+
+function Dashboard({
+  transactions,
+  setTransactions,
+  totalIncome,
+  totalExpenses,
+  totalBalance,
+}: DashboardProps) {
   return (
     <main className="dashboard">
       <div className="dashboard-heading">
@@ -15,8 +34,16 @@ function Dashboard() {
         </button>
       </div>
 
-      <SummaryCards />
-      <RecentTransactions />
+      <SummaryCards
+        totalIncome={totalIncome}
+        totalExpenses={totalExpenses}
+        totalBalance={totalBalance}
+      />
+
+      <RecentTransactions
+        transactions={transactions}
+        setTransactions={setTransactions}
+      />
     </main>
   );
 }
