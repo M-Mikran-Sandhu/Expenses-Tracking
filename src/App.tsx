@@ -19,30 +19,7 @@ function App() {
     }
 
     return [
-      {
-        id: 1,
-        title: "Food & Dining",
-        date: "Today",
-        category: "Food",
-        amount: 15040,
-        type: "expense",
-      },
-      {
-        id: 2,
-        title: "Monthly Salary",
-        date: "Yesterday",
-        category: "Income",
-        amount: 85000,
-        type: "income",
-      },
-      {
-        id: 3,
-        title: "Transport",
-        date: "Yesterday",
-        category: "Travel",
-        amount: 500,
-        type: "expense",
-      },
+      
     ];
   });
 
